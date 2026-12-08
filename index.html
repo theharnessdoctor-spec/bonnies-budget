@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Bonnie's Budget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Public+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f4ef;
+    --surface:#ffffff;
+    --surface-2:#eef1e6;
+    --ink:#1a211a;
+    --muted:#5a665a;
+    --line:#dde2d2;
+    --green:#166534;
+    --green-soft:#dcfce7;
+    --gold:#b45309;
+    --gold-soft:#fef3c7;
+    --checked-bg:#e6f2e9;
+    --today-ring:#b8860b;
+    --today-bg:#fdf6e0;
+    --danger:#a83232;
+    --radius-card:20px;
+    --shadow:0 4px 24px rgba(26,33,26,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111511;
+      --surface:#1c221c;
+      --surface-2:#242c24;
+      --ink:#f0f3ec;
+      --muted:#a8b3a6;
+      --line:#323c32;
+      --green:#4ade80;
+      --green-soft:#1a2e1f;
+      --gold:#fbbf24;
+      --gold-soft:#2a2210;
+      --checked-bg:#22382a;
+      --today-ring:#d9a72e;
+      --today-bg:#2e2a18;
+      --danger:#e08a8a;
+      --shadow:0 4px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{ -webkit-text-size-adjust:100% }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Public Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    line-height:1.5;
+    padding:16px 16px 36px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button, input, select{ min-height:48px; font:inherit; }
+  .wrap{ max-width:680px; margin:0 auto; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  :focus-visible{ outline:3px solid var(--green); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex; gap:6px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px;
+    margin-bottom:16px;
+  }
+  .tab{
+    flex:1 1 0;
+    min-height:52px;
+    border:none; border-radius:999px;
+    background:transparent; color:var(--ink);
+    font-size:17px; font-weight:800;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .tab[aria-selected="true"]{ background:var(--green); color:#fff; box-shadow:var(--shadow); }
+  @media (prefers-color-scheme: dark){ .tab[aria-selected="true"]{ color:#0a120a; } }
+  .panel[hidden]{ display:none; }
+
+  /* ---------- Shared cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius-card);
+    box-shadow:var(--shadow);
+    padding:20px;
+    margin-top:14px;
+  }
+  .card:first-child{ margin-top:0; }
+  .card h2{ font-size:17px; margin:0 0 14px; letter-spacing:-.01em; }
+
+  .field label{ display:block; font-size:13px; font-weight:700; letter-spacing:.02em; margin-bottom:6px; }
+  .field label span{ font-weight:400; color:var(--muted); }
+  .input-wrap{ position:relative; display:flex; align-items:center; }
+  .prefix{ position:absolute; left:14px; font-weight:700; color:var(--muted); pointer-events:none; font-size:18px; }
+  input[type="number"], input[type="text"]{
+    width:100%;
+    border:1.5px solid var(--line);
+    background:var(--surface);
+    color:var(--ink);
+    border-radius:12px;
+    padding:12px 14px;
+    font-size:20px; font-weight:700;
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    -moz-appearance:textfield; appearance:textfield;
+  }
+  input.has-prefix{ padding-left:30px; }
+  input:focus{ outline:3px solid color-mix(in srgb, var(--green) 30%, transparent); border-color:var(--green); }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border-radius:999px; border:1.5px solid var(--line);
+    background:var(--surface); color:var(--ink);
+    padding:10px 18px; font-weight:700; font-size:15px; cursor:pointer; min-height:48px;
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn-primary{ background:var(--green); color:#fff; border-color:var(--green); }
+  @media (prefers-color-scheme: dark){ .btn-primary{ color:#0a120a; } }
+  .btn-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+
+  /* ---------- Budget ---------- */
+  .helper{ background:var(--surface-2); border-style:dashed; }
+  .helper-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .helper-result{ font-size:15px; font-weight:700; font-family:"IBM Plex Mono",monospace; }
+
+  .main-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .main-grid .field label{ font-size:14px; }
+  .main-grid input{ font-size:26px; padding:14px; }
+  .main-grid input.has-prefix{ padding-left:34px; }
+  .main-grid .prefix{ font-size:22px; left:14px; }
+
+  .stretch-label{ font-size:14px; font-weight:700; margin:20px 0 10px; }
+  .pills{ display:flex; flex-wrap:wrap; gap:10px; }
+  .pill{
+    min-width:64px; min-height:52px; padding:10px 16px;
+    border-radius:999px; border:1.5px solid var(--line);
+    background:var(--surface); font-weight:800; font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; line-height:1.1;
+    font-family:"IBM Plex Mono",monospace; color:var(--ink);
+  }
+  .pill[aria-pressed="true"]{ background:var(--green); border-color:var(--green); color:#fff; }
+  @media (prefers-color-scheme: dark){ .pill[aria-pressed="true"]{ color:#0a120a; } }
+  .custom-stretch{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+  .custom-stretch label{ font-size:15px; font-weight:600; white-space:nowrap; }
+  .custom-stretch input{ max-width:110px; text-align:center; font-size:22px; }
+  .custom-stretch span{ color:var(--muted); font-size:15px; }
+
+  .result{ background:var(--green); color:#fff; border:none; overflow:hidden; position:relative; }
+  @media (prefers-color-scheme: dark){ .result{ background:#1e3a24; color:#eaffef; border:1px solid #2f5236; } }
+  .result-top{ display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .result-label{ font-size:13px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; opacity:.9; }
+  .result-amount{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:clamp(52px, 13vw, 84px); line-height:1; font-weight:700; letter-spacing:-.03em; margin:8px 0 4px;
+  }
+  .result-sub{ font-size:19px; font-weight:700; line-height:1.3; }
+  .result-sub span{ opacity:.85; font-weight:400; font-size:16px; display:block; margin-top:4px; }
+  .formula{
+    margin-top:16px; background:rgba(0,0,0,.14); border-radius:10px; padding:12px 14px;
+    font-size:16px; line-height:1.5; font-family:"IBM Plex Mono",monospace; font-weight:600;
+  }
+  @media (prefers-color-scheme: dark){ .formula{ background:rgba(0,0,0,.3); } }
+
+  .bbar{ display:flex; gap:4px; margin-top:18px; }
+  .bbar-seg{ flex:1; height:12px; border-radius:999px; background:var(--green-soft); border:1px solid var(--line); position:relative; overflow:hidden; }
+  .bbar-seg.filled{ background:var(--green); border-color:var(--green); }
+  .bbar-seg.partial{ background:repeating-linear-gradient(45deg, var(--green) 0 6px, var(--green-soft) 6px 12px); }
+
+  .breakdown{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .breakdown > li{
+    border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden;
+  }
+  .breakdown > li.short{ background:var(--gold-soft); border-color:color-mix(in srgb, var(--gold) 30%, var(--line)); }
+  .bd-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 16px;
+  }
+  .stretch-days{ border-top:1px solid var(--line); }
+  .stretch-days .day{ padding:8px 16px; min-height:52px; }
+  .day-main{ display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0; cursor:pointer; }
+  .bd-left{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .bd-num{
+    width:36px; height:36px; flex:0 0 36px; border-radius:50%;
+    background:var(--surface-2); border:1px solid var(--line);
+    display:grid; place-items:center; font-weight:800; font-size:14px;
+  }
+  .bd-title{ font-weight:700; font-size:16px; line-height:1.2; }
+  .bd-days{ font-size:13px; color:var(--muted); }
+  .bd-amt{ font-family:"IBM Plex Mono",monospace; font-weight:700; font-size:20px; white-space:nowrap; }
+  .empty{ text-align:center; padding:28px 16px; color:var(--muted); border:1.5px dashed var(--line); border-radius:14px; font-size:20px; font-family:"IBM Plex Mono",monospace; }
+  .bd-spent{ font-size:13px; font-weight:700; margin-top:3px; color:var(--muted); }
+  .bd-spent.over{ color:var(--danger); }
+
+  /* ---------- Per-day transactions (Budget) ---------- */
+  .day.bday{ flex-direction:column; align-items:stretch; gap:4px; cursor:default; }
+  .tx{ border-top:1px dashed var(--line); padding-top:8px; margin-top:4px; }
+  .tx-list{ display:grid; gap:4px; margin-bottom:6px; }
+  .tx-row{ display:flex; align-items:center; gap:10px; font-size:15px; min-height:36px; }
+  .tx-note-text{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tx-amt-text{ font-family:"IBM Plex Mono",monospace; font-weight:700; white-space:nowrap; }
+  .tx-del{
+    flex:0 0 auto; min-height:36px; min-width:36px; padding:4px 8px;
+    border:none; background:none; color:var(--danger);
+    font-size:17px; font-weight:700; line-height:1; cursor:pointer; border-radius:8px;
+  }
+  .tx-daytotal{ font-size:13px; font-weight:700; color:var(--muted); margin-bottom:8px; }
+  .tx-dayleft{ font-size:15px; font-weight:700; color:var(--green); margin-bottom:8px; font-family:"IBM Plex Mono",monospace; }
+  .tx-dayleft.over{ color:var(--danger); }
+  .tx-add{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tx-add input[type="number"]{
+    flex:0 1 112px; width:auto; min-height:44px;
+    font-size:16px; padding:8px 10px; border-radius:10px;
+  }
+  .tx-add input[type="text"]{
+    flex:1 1 130px; width:auto; min-height:44px;
+    font-size:16px; padding:8px 10px; border-radius:10px;
+    font-family:inherit; font-weight:400;
+  }
+  .tx-add-btn{
+    min-height:44px; padding:8px 18px;
+    border-radius:999px; border:none;
+    background:var(--green); color:#fff;
+    font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .tx-add-btn:active{ transform:scale(.97); }
+  @media (prefers-color-scheme: dark){ .tx-add-btn{ color:#0a120a; } }
+
+  /* ---------- Record Keeper ---------- */
+  .period-nav{ display:flex; align-items:stretch; gap:8px; margin-bottom:10px; }
+  .nav-btn{
+    flex:0 0 auto; min-width:52px; min-height:52px;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink);
+    border-radius:12px; font-size:24px; line-height:1; cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .nav-btn:active{ background:var(--checked-bg); }
+  .period-title{
+    flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; text-align:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    padding:6px 8px; min-height:52px; box-shadow:var(--shadow);
+  }
+  .period-title .range{
+    font-family:"Fraunces", Georgia, serif;
+    font-size:20px; font-weight:700; letter-spacing:.01em;
+  }
+  .period-title .count{ font-size:13px; color:var(--muted); margin-top:2px; }
+  .this-period-row{ text-align:center; margin-bottom:10px; min-height:20px; }
+  .this-period-btn{
+    border:none; background:none; color:var(--green);
+    font-size:15px; font-weight:700; padding:10px 16px; min-height:44px; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .progress-wrap{ margin:4px 2px 18px; }
+  .progress-text{ font-size:16px; font-weight:700; margin-bottom:6px; }
+  .progress-text span{ color:var(--muted); font-weight:400; }
+  .rk-bar{ height:10px; background:var(--line); border-radius:5px; overflow:hidden; }
+  .rk-bar-fill{ height:100%; width:0%; background:var(--green); border-radius:5px; }
+  @media (prefers-reduced-motion: no-preference){ .rk-bar-fill{ transition:width .25s ease; } }
+
+  .chunk{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    margin-bottom:14px; overflow:hidden; box-shadow:var(--shadow);
+  }
+  .chunk-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:10px 14px 8px; border-bottom:1px solid var(--line);
+  }
+  .chunk-head .chunk-range{
+    font-size:14px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);
+  }
+  .chunk-head .chunk-count{ font-size:13px; color:var(--muted); }
+
+  .day{
+    display:flex; align-items:center; gap:12px;
+    padding:10px 14px; min-height:56px; cursor:pointer;
+    border-bottom:1px solid var(--line);
+  }
+  .day:last-child{ border-bottom:none; }
+  .day input[type="checkbox"]{
+    appearance:none; -webkit-appearance:none;
+    flex:0 0 auto; width:32px; height:32px; min-height:32px; margin:0;
+    border:2px solid var(--muted); border-radius:8px; background:var(--surface);
+    display:grid; place-content:center; cursor:pointer;
+  }
+  .day input[type="checkbox"]::after{
+    content:"✓"; font-size:20px; font-weight:800; line-height:1; color:#fff; opacity:0;
+  }
+  @media (prefers-color-scheme: dark){ .day input[type="checkbox"]::after{ color:#0a120a; } }
+  .day input[type="checkbox"]:checked{ background:var(--green); border-color:var(--green); }
+  .day input[type="checkbox"]:checked::after{ opacity:1; }
+  .day input[type="checkbox"]:focus-visible{ outline:3px solid var(--today-ring); outline-offset:2px; }
+  .day .day-text{ flex:1 1 auto; min-width:0; }
+  .day .weekday{ font-size:17px; font-weight:600; }
+  .day .full-date{ font-size:14px; color:var(--muted); }
+  .day.is-checked{ background:var(--checked-bg); }
+  .day.is-checked .weekday{ color:var(--green); }
+  .day.is-today{ background:var(--today-bg); box-shadow:inset 0 0 0 2px var(--today-ring); }
+  .day.is-checked.is-today{ background:var(--checked-bg); }
+  .today-tag{
+    flex:0 0 auto; font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--today-ring); border:1.5px solid var(--today-ring); border-radius:999px; padding:3px 9px;
+  }
+  .actions{ margin-top:20px; text-align:center; }
+  .clear-btn{
+    min-height:48px; padding:10px 20px;
+    border:1px solid var(--line); background:var(--surface); color:var(--danger);
+    font-size:15px; font-weight:600; border-radius:10px; cursor:pointer;
+  }
+  .clear-btn.confirm{ background:var(--danger); border-color:var(--danger); color:#fff; }
+
+  /* ---------- Number of days stepper ---------- */
+  .days-stepper{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .step-btn{
+    flex:0 0 auto; width:56px; height:56px; min-height:56px;
+    border-radius:14px; border:1.5px solid var(--line);
+    background:var(--surface-2); color:var(--ink);
+    font-size:28px; font-weight:800; line-height:1; cursor:pointer;
+    display:grid; place-items:center;
+  }
+  .step-btn:active{ background:var(--checked-bg); transform:scale(.97); }
+  .days-stepper input[type="number"]{
+    flex:0 0 92px; width:92px; text-align:center;
+    font-size:26px; padding:12px 8px;
+  }
+  .days-word{ font-size:17px; font-weight:700; }
+  .days-hint{ margin:8px 0 0; font-size:14px; color:var(--muted); line-height:1.4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="sr-only">Bonnie's Budget</h1>
+
+  <div class="tabs" role="tablist" aria-label="Choose a tool">
+    <button class="tab" id="tabBudget" type="button" role="tab" aria-selected="true" aria-controls="panelBudget">💰 Budget</button>
+    <button class="tab" id="tabDays" type="button" role="tab" aria-selected="false" aria-controls="panelDays">✓ 17 to 16 Days</button>
+  </div>
+
+  <!-- ================= BUDGET ================= -->
+  <div class="panel" id="panelBudget" role="tabpanel" aria-labelledby="tabBudget">
+
+    <section class="card" aria-label="Amount and number of days" id="amountCard">
+      <div class="field">
+        <label for="budgetAmount">Amount Bonnie can spend <span id="amountDaysLabel">in 6 days ($)</span></label>
+        <div class="input-wrap"><span class="prefix">$</span><input class="has-prefix" id="budgetAmount" type="number" inputmode="decimal" min="0" step="0.01" value="90"></div>
+      </div>
+      <div class="field" style="margin-top:20px">
+        <label for="budgetDays">Number of days</label>
+        <div class="days-stepper">
+          <button type="button" class="step-btn" id="daysMinus" aria-label="One fewer day">−</button>
+          <input id="budgetDays" type="number" inputmode="numeric" min="1" max="31" step="1" value="6">
+          <button type="button" class="step-btn" id="daysPlus" aria-label="One more day">+</button>
+          <span class="days-word" id="daysWord">days</span>
+        </div>
+        <p class="days-hint">Tap − or + , or type a number. The dates below change right away.</p>
+      </div>
+    </section>
+
+    <section class="card result" aria-live="polite" aria-atomic="true" id="resultCard">
+      <div class="result-top">
+        <div>
+          <div class="result-label">Bonnie can spend</div>
+          <div class="result-amount" id="resultAmount">$90.00</div>
+          <div class="result-sub" id="resultSub">for 6 days <span id="resultSub2"></span></div>
+        </div>
+      </div>
+      <div class="formula" id="formula">$90.00 for 6 days</div>
+      <div class="rk-bar" style="margin-top:16px;background:rgba(255,255,255,.25)"><div class="rk-bar-fill" id="spentBarFill" style="background:#fff"></div></div>
+    </section>
+
+    <section class="card" aria-labelledby="break-h">
+      <h2 id="break-h">The 6 days</h2>
+      <ul class="breakdown" id="breakdown"></ul>
+      <div class="empty" id="emptyState" hidden>—</div>
+    </section>
+
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn" id="resetExample" type="button">↺ &nbsp;Reset</button>
+      <button class="btn" id="clearBtn" type="button">Clear</button>
+    </div>
+  </div>
+
+  <!-- ================= RECORD KEEPER ================= -->
+  <div class="panel" id="panelDays" role="tabpanel" aria-labelledby="tabDays" hidden>
+    <div class="period-nav">
+      <button class="nav-btn" id="prevBtn" type="button" aria-label="Previous period">‹</button>
+      <div class="period-title">
+        <div class="range" id="periodRange">—</div>
+        <div class="count" id="periodCount"></div>
+      </div>
+      <button class="nav-btn" id="nextBtn" type="button" aria-label="Next period">›</button>
+    </div>
+    <div class="this-period-row">
+      <button class="this-period-btn" id="thisPeriodBtn" type="button" hidden>Go to this period</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-text" id="progressText"></div>
+      <div class="rk-bar"><div class="rk-bar-fill" id="rkBarFill"></div></div>
+    </div>
+
+    <div id="chunks"></div>
+
+    <div class="actions">
+      <button class="clear-btn" id="rkClearBtn" type="button">Clear checks in this period</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- Tabs ---------- */
+  var tabBudget = document.getElementById('tabBudget');
+  var tabDays = document.getElementById('tabDays');
+  var panelBudget = document.getElementById('panelBudget');
+  var panelDays = document.getElementById('panelDays');
+  function showTab(which){
+    var budget = (which === 'budget');
+    tabBudget.setAttribute('aria-selected', String(budget));
+    tabDays.setAttribute('aria-selected', String(!budget));
+    panelBudget.hidden = !budget;
+    panelDays.hidden = budget;
+    window.scrollTo({top:0});
+  }
+  tabBudget.addEventListener('click', function(){ showTab('budget'); });
+  tabDays.addEventListener('click', function(){ showTab('days'); });
+
+  /* ================= BUDGET ================= */
+  var BUDGET_KEY = 'myBudget.v1';
+  var amountEl = document.getElementById('budgetAmount');
+  var daysEl = document.getElementById('budgetDays');
+  var daysWordEl = document.getElementById('daysWord');
+  var daysMinusBtn = document.getElementById('daysMinus');
+  var daysPlusBtn = document.getElementById('daysPlus');
+  var amountDaysLabel = document.getElementById('amountDaysLabel');
+  var amountCard = document.getElementById('amountCard');
+  var breakHeading = document.getElementById('break-h');
+  var resultAmount = document.getElementById('resultAmount');
+  var resultSub = document.getElementById('resultSub');
+  var resultSub2 = document.getElementById('resultSub2');
+  var formulaEl = document.getElementById('formula');
+  var breakdownEl = document.getElementById('breakdown');
+  var emptyEl = document.getElementById('emptyState');
+  var spentBarFill = document.getElementById('spentBarFill');
+  var numDays = 6;
+  function clampDays(n){
+    n = Math.round(Number(n));
+    if (!isFinite(n)) return 6;
+    if (n < 1) return 1;
+    if (n > 31) return 31;
+    return n;
+  }
+  function daysPhrase(){
+    return numDays === 1 ? '1 day' : numDays + ' days';
+  }
+
+  var budgetDayChecks = {};
+  var budgetTx = {};
+  var windowStartISO = null;
+  var bRangeFmt = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric' });
+  var bRangeFmtYear = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  var bWeekdayFmt = new Intl.DateTimeFormat('en-CA', { weekday: 'long' });
+  var bFullFmt = new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  function fmt(n){
+    if (!isFinite(n)) return '$0.00';
+    return '$' + n.toLocaleString('en-CA',{minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  function parseNum(el, fallback){
+    var v = parseFloat(el.value);
+    return isFinite(v) ? v : fallback;
+  }
+  function plural(n, word){
+    if (n===1) return n + ' ' + word;
+    if (word==='stretch') return n + ' stretches';
+    return n + ' ' + word + 's';
+  }
+  function sanitizeTx(obj){
+    var out = {};
+    Object.keys(obj).forEach(function(k){
+      var arr = obj[k];
+      if (!Array.isArray(arr)) return;
+      var clean = [];
+      arr.forEach(function(t){
+        if (t && isFinite(parseFloat(t.a))){
+          clean.push({ a: Math.round(parseFloat(t.a)*100)/100, n: (typeof t.n === 'string' ? t.n : '') });
+        }
+      });
+      if (clean.length) out[k] = clean;
+    });
+    return out;
+  }
+  function txFor(key){ return budgetTx[key] || []; }
+  function dayTxTotal(key){
+    var sum = 0;
+    txFor(key).forEach(function(t){ sum += t.a; });
+    return sum;
+  }
+
+  function saveBudget(){
+    try {
+      localStorage.setItem(BUDGET_KEY, JSON.stringify({
+        amount: amountEl.value,
+        days: numDays,
+        windowStart: windowStartISO,
+        dayChecks: budgetDayChecks,
+        transactions: budgetTx
+      }));
+    } catch(e) {}
+  }
+  function parseISODate(s){
+    if (typeof s !== 'string') return null;
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return makeDate(parseInt(m[1],10), parseInt(m[2],10) - 1, parseInt(m[3],10));
+  }
+  function currentWindowStart(){
+    var nd = new Date();
+    var todayD = makeDate(nd.getFullYear(), nd.getMonth(), nd.getDate());
+    var start = parseISODate(windowStartISO);
+    if (!start || todayD < start || todayD > addDays(start, numDays - 1)){
+      start = todayD;
+      windowStartISO = iso(start);
+    }
+    return start;
+  }
+  function loadBudget(){
+    try {
+      var raw = localStorage.getItem(BUDGET_KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      if (s.amount != null && s.amount !== ''){
+        amountEl.value = s.amount;
+      } else if (s.moneyLeft != null && s.daysLeft != null){
+        var ml = parseFloat(s.moneyLeft), dl = parseFloat(s.daysLeft);
+        if (isFinite(ml) && isFinite(dl) && dl > 0){
+          amountEl.value = (Math.round((ml / dl * 6) * 100) / 100).toString();
+        }
+      }
+      if (s.days != null && s.days !== ''){
+        numDays = clampDays(parseFloat(s.days));
+      } else if (s.numDays != null && s.numDays !== ''){
+        numDays = clampDays(parseFloat(s.numDays));
+      }
+      if (daysEl) daysEl.value = String(numDays);
+      if (typeof s.windowStart === 'string') windowStartISO = s.windowStart;
+      if (s.dayChecks && typeof s.dayChecks === 'object') budgetDayChecks = s.dayChecks;
+      if (s.transactions && typeof s.transactions === 'object') budgetTx = sanitizeTx(s.transactions);
+    } catch(e) {}
+  }
+
+  amountEl.addEventListener('input', function(){ calc(); });
+  function setNumDays(n, recalc){
+    numDays = clampDays(n);
+    if (daysEl && document.activeElement !== daysEl) daysEl.value = String(numDays);
+    if (daysEl && recalc) daysEl.value = String(numDays);
+    if (recalc !== false) calc();
+  }
+  if (daysEl){
+    daysEl.addEventListener('input', function(){
+      var v = parseFloat(daysEl.value);
+      if (isFinite(v) && v >= 1 && v <= 31 && Math.round(v) === v){
+        numDays = clampDays(v);
+        calc();
+      }
+    });
+    daysEl.addEventListener('change', function(){
+      setNumDays(parseFloat(daysEl.value), true);
+    });
+    daysEl.addEventListener('blur', function(){
+      daysEl.value = String(numDays);
+    });
+  }
+  if (daysMinusBtn){
+    daysMinusBtn.addEventListener('click', function(){ setNumDays(numDays - 1, true); });
+  }
+  if (daysPlusBtn){
+    daysPlusBtn.addEventListener('click', function(){ setNumDays(numDays + 1, true); });
+  }
+
+  function makeBudgetDayRow(d, onChange, leftAfterDay){
+    var key = iso(d);
+    var nd = new Date();
+    var isToday = sameDay(d, makeDate(nd.getFullYear(), nd.getMonth(), nd.getDate()));
+    var row = document.createElement('div');
+    row.className = 'day bday' + (budgetDayChecks[key] ? ' is-checked' : '') + (isToday ? ' is-today' : '');
+
+    var main = document.createElement('label');
+    main.className = 'day-main';
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!budgetDayChecks[key];
+    box.setAttribute('aria-label', bWeekdayFmt.format(d) + ', ' + bFullFmt.format(d));
+    box.addEventListener('change', function(){
+      if (box.checked) budgetDayChecks[key] = true; else delete budgetDayChecks[key];
+      row.classList.toggle('is-checked', box.checked);
+      onChange();
+    });
+    var text = document.createElement('span');
+    text.className = 'day-text';
+    var wd = document.createElement('span');
+    wd.className = 'weekday';
+    wd.textContent = bWeekdayFmt.format(d);
+    var fd = document.createElement('span');
+    fd.className = 'full-date';
+    fd.textContent = ' · ' + bFullFmt.format(d);
+    text.appendChild(wd);
+    text.appendChild(fd);
+    main.appendChild(box);
+    main.appendChild(text);
+    if (isToday){
+      var tag = document.createElement('span');
+      tag.className = 'today-tag';
+      tag.textContent = 'Today';
+      main.appendChild(tag);
+    }
+    row.appendChild(main);
+
+    var txArea = document.createElement('div');
+    txArea.className = 'tx';
+    var list = txFor(key);
+    if (list.length){
+      var listEl = document.createElement('div');
+      listEl.className = 'tx-list';
+      list.forEach(function(t, idx){
+        var r = document.createElement('div');
+        r.className = 'tx-row';
+        var nt = document.createElement('span');
+        nt.className = 'tx-note-text';
+        nt.textContent = t.n ? t.n : 'Spending';
+        var at = document.createElement('span');
+        at.className = 'tx-amt-text';
+        at.textContent = fmt(t.a);
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'tx-del';
+        del.textContent = '✕';
+        del.setAttribute('aria-label', 'Remove ' + fmt(t.a) + (t.n ? ' — ' + t.n : ''));
+        del.addEventListener('click', function(){
+          var arr = (budgetTx[key] || []).slice();
+          arr.splice(idx, 1);
+          if (arr.length) budgetTx[key] = arr; else delete budgetTx[key];
+          saveBudget();
+          calc();
+        });
+        r.appendChild(nt);
+        r.appendChild(at);
+        r.appendChild(del);
+        listEl.appendChild(r);
+      });
+      txArea.appendChild(listEl);
+      var dt = document.createElement('div');
+      dt.className = 'tx-daytotal';
+      dt.textContent = 'Day total: ' + fmt(dayTxTotal(key));
+      txArea.appendChild(dt);
+    }
+    if (isFinite(leftAfterDay)){
+      var dl = document.createElement('div');
+      dl.className = 'tx-dayleft' + (leftAfterDay < -0.0001 ? ' over' : '');
+      dl.textContent = leftAfterDay >= 0
+        ? 'Left after this day: ' + fmt(leftAfterDay)
+        : 'Over by ' + fmt(-leftAfterDay) + ' after this day';
+      txArea.appendChild(dl);
+    }
+    var addRow = document.createElement('div');
+    addRow.className = 'tx-add';
+    var amtIn = document.createElement('input');
+    amtIn.type = 'number';
+    amtIn.inputMode = 'decimal';
+    amtIn.min = '0';
+    amtIn.step = '0.01';
+    amtIn.placeholder = '$0.00';
+    amtIn.setAttribute('aria-label', 'Amount spent on ' + bFullFmt.format(d));
+    var noteIn = document.createElement('input');
+    noteIn.type = 'text';
+    noteIn.placeholder = 'What for? (optional)';
+    noteIn.setAttribute('aria-label', 'What the spending was for (optional)');
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'tx-add-btn';
+    addBtn.textContent = 'Add';
+    function doAdd(){
+      var v = parseFloat(amtIn.value);
+      if (!isFinite(v) || v <= 0){ amtIn.focus(); return; }
+      v = Math.round(v * 100) / 100;
+      var arr = (budgetTx[key] || []).slice();
+      arr.push({ a: v, n: noteIn.value.trim() });
+      budgetTx[key] = arr;
+      saveBudget();
+      calc();
+    }
+    addBtn.addEventListener('click', doAdd);
+    [amtIn, noteIn].forEach(function(inp){
+      inp.addEventListener('keydown', function(e){
+        if (e.key === 'Enter'){ e.preventDefault(); doAdd(); }
+      });
+    });
+    addRow.appendChild(amtIn);
+    addRow.appendChild(noteIn);
+    addRow.appendChild(addBtn);
+    txArea.appendChild(addRow);
+    row.appendChild(txArea);
+    return row;
+  }
+
+  function calc(){
+    var start = currentWindowStart();
+    saveBudget();
+    var amount = parseNum(amountEl, NaN);
+    var endDate = addDays(start, numDays - 1);
+    var rangeText = bRangeFmt.format(start) + ' \u2013 ' + bRangeFmtYear.format(endDate);
+    var phrase = daysPhrase();
+
+    if (amountDaysLabel) amountDaysLabel.textContent = 'in ' + phrase + ' ($)';
+    if (amountCard) amountCard.setAttribute('aria-label', 'Amount for the ' + phrase);
+    if (daysWordEl) daysWordEl.textContent = numDays === 1 ? 'day' : 'days';
+    if (daysEl && document.activeElement !== daysEl) daysEl.value = String(numDays);
+    if (breakHeading) breakHeading.textContent = 'The ' + phrase;
+
+    var spent = 0;
+    var checkedCount = 0;
+    for (var q = 0; q < numDays; q++){
+      var dk = iso(addDays(start, q));
+      spent += dayTxTotal(dk);
+      if (budgetDayChecks[dk]) checkedCount++;
+    }
+
+    if (!isFinite(amount) || amount < 0 || amountEl.value === ''){
+      resultAmount.textContent = '\u2014';
+      resultSub.childNodes[0].textContent = 'for ' + phrase + ' ';
+      resultSub2.textContent = rangeText;
+      formulaEl.textContent = 'Type the amount Bonnie can spend in ' + phrase + '.';
+      spentBarFill.style.width = '0%';
+      breakdownEl.innerHTML = '';
+      emptyEl.hidden = false;
+      return;
+    }
+    emptyEl.hidden = true;
+
+    var left = amount - spent;
+    resultAmount.textContent = fmt(amount);
+    resultSub.childNodes[0].textContent = 'for ' + phrase + ' ';
+    resultSub2.textContent = rangeText;
+    formulaEl.textContent = fmt(amount) + ' for ' + phrase + ' \u00b7 Spent ' + fmt(spent) + ' of ' + fmt(amount) +
+      (left >= 0 ? ' \u00b7 ' + fmt(left) + ' left' : ' \u00b7 ' + fmt(-left) + ' over');
+    var pct = amount > 0 ? Math.min(100, (spent / amount) * 100) : (spent > 0 ? 100 : 0);
+    spentBarFill.style.width = pct + '%';
+    spentBarFill.style.background = left < 0 ? '#ff9d9d' : '#fff';
+
+    breakdownEl.innerHTML = '';
+    var li = document.createElement('li');
+    var head = document.createElement('div');
+    head.className = 'bd-head';
+    var leftBox = document.createElement('div');
+    leftBox.className = 'bd-left';
+    var num = document.createElement('div');
+    num.className = 'bd-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = String(numDays);
+    var titles = document.createElement('div');
+    var title = document.createElement('div');
+    title.className = 'bd-title';
+    title.textContent = phrase;
+    var sub = document.createElement('div');
+    sub.className = 'bd-days';
+    sub.textContent = rangeText + ' \u00b7 ' + checkedCount + ' checked';
+    titles.appendChild(title);
+    titles.appendChild(sub);
+    var spentLine = document.createElement('div');
+    spentLine.className = 'bd-spent' + (left < -0.0001 ? ' over' : '');
+    spentLine.textContent = 'Spent ' + fmt(spent) +
+      (left >= 0 ? ' \u00b7 ' + fmt(left) + ' left in these ' + phrase
+                 : ' \u00b7 ' + fmt(-left) + ' over');
+    titles.appendChild(spentLine);
+    leftBox.appendChild(num);
+    leftBox.appendChild(titles);
+    var amtEl2 = document.createElement('div');
+    amtEl2.className = 'bd-amt';
+    amtEl2.textContent = fmt(amount);
+    head.appendChild(leftBox);
+    head.appendChild(amtEl2);
+    li.appendChild(head);
+
+    var daysBox = document.createElement('div');
+    daysBox.className = 'stretch-days';
+    var runningSpent = 0;
+    for (var k = 0; k < numDays; k++){
+      var dayDate = addDays(start, k);
+      runningSpent += dayTxTotal(iso(dayDate));
+      daysBox.appendChild(makeBudgetDayRow(dayDate, function(){ calc(); }, amount - runningSpent));
+    }
+    li.appendChild(daysBox);
+    breakdownEl.appendChild(li);
+  }
+
+  document.getElementById('resetExample').addEventListener('click', function(){
+    amountEl.value = '90';
+    var nd = new Date();
+    windowStartISO = iso(makeDate(nd.getFullYear(), nd.getMonth(), nd.getDate()));
+    calc();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    amountEl.value = ''; calc(); amountEl.focus();
+  });
+
+  loadBudget();
+  calc();
+
+  /* ================= RECORD KEEPER (17 to 16) ================= */
+  var STORE_KEY = 'sixteenRecordKeeper.v1';
+  var CHUNK_SIZE = 6;
+
+  var checks = {};
+  try {
+    var rawChecks = localStorage.getItem(STORE_KEY);
+    if (rawChecks) {
+      var parsedChecks = JSON.parse(rawChecks);
+      if (parsedChecks && typeof parsedChecks === 'object') checks = parsedChecks;
+    }
+  } catch(e) {}
+
+  function saveChecks(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(checks)); } catch(e) {}
+  }
+
+  function makeDate(y, m, d){ return new Date(y, m, d); }
+  function addDays(date, n){ return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n); }
+  function addMonthsPeriod(date, n){ return new Date(date.getFullYear(), date.getMonth() + n, 17); }
+  function iso(date){
+    var m = String(date.getMonth() + 1);
+    var d = String(date.getDate());
+    if (m.length < 2) m = '0' + m;
+    if (d.length < 2) d = '0' + d;
+    return date.getFullYear() + '-' + m + '-' + d;
+  }
+  function sameDay(a, b){
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  var today = new Date();
+  today = makeDate(today.getFullYear(), today.getMonth(), today.getDate());
+
+  function currentPeriodStart(){
+    if (today.getDate() >= 17) return makeDate(today.getFullYear(), today.getMonth(), 17);
+    return makeDate(today.getFullYear(), today.getMonth() - 1, 17);
+  }
+
+  var viewStart = currentPeriodStart();
+
+  var rangeFmt = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric' });
+  var rangeFmtYear = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  var weekdayFmt = new Intl.DateTimeFormat('en-CA', { weekday: 'long' });
+  var fullFmt = new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  var chunksEl = document.getElementById('chunks');
+  var rangeEl = document.getElementById('periodRange');
+  var countEl = document.getElementById('periodCount');
+  var progressText = document.getElementById('progressText');
+  var rkBarFill = document.getElementById('rkBarFill');
+  var thisPeriodBtn = document.getElementById('thisPeriodBtn');
+  var rkClearBtn = document.getElementById('rkClearBtn');
+  var clearArmed = false;
+
+  function periodDays(start){
+    var end = makeDate(start.getFullYear(), start.getMonth() + 1, 16);
+    var days = [];
+    var d = start;
+    while (d <= end){ days.push(d); d = addDays(d, 1); }
+    return days;
+  }
+
+  function disarmClear(){
+    clearArmed = false;
+    rkClearBtn.textContent = 'Clear checks in this period';
+    rkClearBtn.classList.remove('confirm');
+  }
+
+  function renderDays(){
+    disarmClear();
+    var days = periodDays(viewStart);
+    var end = days[days.length - 1];
+
+    rangeEl.textContent = rangeFmt.format(viewStart) + ' – ' + rangeFmtYear.format(end);
+    countEl.textContent = days.length + ' days · in groups of ' + CHUNK_SIZE;
+
+    var isCurrent = sameDay(viewStart, currentPeriodStart());
+    thisPeriodBtn.hidden = isCurrent;
+
+    var checkedCount = 0;
+    days.forEach(function(d){ if (checks[iso(d)]) checkedCount++; });
+    progressText.innerHTML = checkedCount + ' of ' + days.length + ' days checked' +
+      (isCurrent ? '' : ' <span>(not the current period)</span>');
+    rkBarFill.style.width = (days.length ? (checkedCount / days.length) * 100 : 0) + '%';
+
+    chunksEl.innerHTML = '';
+    for (var c = 0; c < days.length; c += CHUNK_SIZE){
+      var chunkDays = days.slice(c, c + CHUNK_SIZE);
+      var chunkChecked = 0;
+      chunkDays.forEach(function(d){ if (checks[iso(d)]) chunkChecked++; });
+
+      var section = document.createElement('section');
+      section.className = 'chunk';
+
+      var head = document.createElement('div');
+      head.className = 'chunk-head';
+      var headRange = document.createElement('span');
+      headRange.className = 'chunk-range';
+      headRange.textContent = rangeFmt.format(chunkDays[0]) + ' – ' + rangeFmt.format(chunkDays[chunkDays.length - 1]);
+      var headCount = document.createElement('span');
+      headCount.className = 'chunk-count';
+      headCount.textContent = chunkChecked + ' / ' + chunkDays.length + ' ✓';
+      head.appendChild(headRange);
+      head.appendChild(headCount);
+      section.appendChild(head);
+
+      chunkDays.forEach(function(d){
+        var key = iso(d);
+        var label = document.createElement('label');
+        label.className = 'day' + (checks[key] ? ' is-checked' : '') + (sameDay(d, today) ? ' is-today' : '');
+
+        var box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = !!checks[key];
+        box.setAttribute('aria-label', weekdayFmt.format(d) + ', ' + fullFmt.format(d));
+        box.addEventListener('change', function(){
+          if (box.checked) checks[key] = true; else delete checks[key];
+          saveChecks();
+          renderDays();
+        });
+
+        var text = document.createElement('span');
+        text.className = 'day-text';
+        var wd = document.createElement('span');
+        wd.className = 'weekday';
+        wd.textContent = weekdayFmt.format(d);
+        var fd = document.createElement('span');
+        fd.className = 'full-date';
+        fd.textContent = ' · ' + fullFmt.format(d);
+        text.appendChild(wd);
+        text.appendChild(fd);
+
+        label.appendChild(box);
+        label.appendChild(text);
+
+        if (sameDay(d, today)){
+          var tag = document.createElement('span');
+          tag.className = 'today-tag';
+          tag.textContent = 'Today';
+          label.appendChild(tag);
+        }
+
+        section.appendChild(label);
+      });
+
+      chunksEl.appendChild(section);
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function(){
+    viewStart = addMonthsPeriod(viewStart, -1);
+    renderDays();
+  });
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    viewStart = addMonthsPeriod(viewStart, 1);
+    renderDays();
+  });
+  thisPeriodBtn.addEventListener('click', function(){
+    viewStart = currentPeriodStart();
+    renderDays();
+  });
+  rkClearBtn.addEventListener('click', function(){
+    if (!clearArmed){
+      clearArmed = true;
+      rkClearBtn.textContent = 'Tap again to clear this period';
+      rkClearBtn.classList.add('confirm');
+      return;
+    }
+    periodDays(viewStart).forEach(function(d){ delete checks[iso(d)]; });
+    saveChecks();
+    renderDays();
+  });
+
+  renderDays();
+})();
+</script>
+</body>
+</html>
